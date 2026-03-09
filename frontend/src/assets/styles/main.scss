@@ -1,0 +1,231 @@
+@use './variables' as *;
+
+:root {
+  font-family: $font-family-base;
+  color: $color-text;
+  background: linear-gradient(140deg, #f9f9f9 0%, #fff6e8 40%, #eef9f2 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-size: $font-size-base;
+}
+
+h1, h2, h3, h4 {
+  margin-top: 0;
+  color: $color-primary;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: $color-primary;
+  color: #fff;
+  padding: $spacing-md;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.status-panel {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: $border-radius;
+  padding: $spacing-sm;
+  font-size: $font-size-small;
+}
+
+.sidebar a {
+  color: #fff;
+  text-decoration: none;
+  display: block;
+  padding: $spacing-xs;
+  border-radius: $border-radius;
+}
+
+.sidebar a.router-link-active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.content-area {
+  padding: $spacing-lg;
+}
+
+.brand-header {
+  margin-bottom: $spacing-md;
+  animation: fade-up 400ms ease;
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  align-items: flex-start;
+}
+
+.top-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  align-items: center;
+}
+
+.inline-toggle,
+.inline-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: $font-size-small;
+  background: #fff;
+  border-radius: $border-radius;
+  padding: 6px 10px;
+  box-shadow: $box-shadow-card;
+}
+
+.dashboard-card {
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: $border-radius;
+  padding: $spacing-md;
+  box-shadow: $box-shadow-card;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: $spacing-sm;
+}
+
+.tile {
+  background: #fff;
+  padding: $spacing-sm;
+  border-radius: $border-radius;
+  border-left: 4px solid $color-secondary;
+  box-shadow: $box-shadow-card;
+}
+
+.check-item {
+  display: flex;
+  gap: $spacing-xs;
+}
+
+.btn {
+  margin: $spacing-sm 0;
+  border: none;
+  border-radius: $border-radius;
+  background: $button-primary-bg;
+  color: $button-primary-text;
+  padding: $spacing-xs $spacing-sm;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: $color-primary;
+  border: 1px solid $color-primary;
+}
+
+.btn-ghost.is-active {
+  background: $color-accent;
+  color: #fff;
+  border-color: $color-accent;
+}
+
+.view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: $spacing-sm;
+}
+
+.view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+}
+
+.calendar-sections {
+  display: grid;
+  gap: $spacing-sm;
+}
+
+.muted {
+  font-size: $font-size-small;
+  opacity: 0.8;
+}
+
+.chips {
+  margin-top: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.member-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.reward-chip {
+  background: #fff4d6;
+  color: #8a5a00;
+  padding: 8px 10px;
+  border-radius: $border-radius;
+  font-weight: 700;
+  box-shadow: $box-shadow-card;
+}
+
+.sleep-mode-active {
+  filter: brightness(0.85) saturate(0.8);
+}
+
+.popup {
+  margin-top: $spacing-md;
+  padding: $spacing-md;
+  border: 1px solid $color-secondary;
+  background: #fff;
+  border-radius: $border-radius;
+}
+
+.meal-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: $spacing-sm;
+  margin-bottom: $spacing-md;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .brand-header,
+  .view-header {
+    flex-direction: column;
+  }
+}

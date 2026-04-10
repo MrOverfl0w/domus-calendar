@@ -15,6 +15,7 @@
       />
     </div>
     <div class="inline-actions">
+      <button class="btn" :disabled="locked" @click="$emit('edit', event)">Edit</button>
       <button class="btn btn-ghost" :disabled="locked" @click="$emit('remove', event)">Delete</button>
     </div>
   </article>
@@ -22,5 +23,5 @@
 
 <script setup>
 defineProps({ event: Object, weather: String, locked: Boolean });
-defineEmits(['remove']);
+defineEmits(['edit', 'remove']);
 </script>

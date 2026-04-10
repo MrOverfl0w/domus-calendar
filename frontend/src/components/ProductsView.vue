@@ -13,16 +13,37 @@
     </form>
 
     <div class="grid">
-      <ProductCard
-        v-for="product in store.products"
-        :key="product.id"
-        :product="product"
-        :locked="store.settings.parentalLock"
-        @decrease="decreaseQty"
-        @toggle-stock="toggleStock"
-        @add-shopping="addToShopping"
-        @remove="removeProduct"
-      />
+      <template v-for="product in store.products" :key="product.id">
+        <article v-if="editingProductId === product.id" class="tile">
+          <div class="product-edit-grid">
+            <input v-model="editProduct.name" type="text" placeholder="Product name" required :disabled="store.settings.parentalLock" />
+            <input v-model.number="editProduct.quantity" type="number" min="0" placeholder="Quantity" :disabled="store.settings.parentalLock" />
+            <input v-model="editProduct.expirationDate" type="date" :disabled="store.settings.parentalLock" />
+            <label class="check-item">
+              <input type="checkbox" v-model="editProduct.recurrentShopping" :disabled="store.settings.parentalLock" />
+              <span>Recurrent shopping</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" v-model="editProduct.inStock" :disabled="store.settings.parentalLock" />
+              <span>In stock</span>
+            </label>
+          </div>
+          <div class="inline-actions">
+            <button class="btn" :disabled="store.settings.parentalLock" @click="saveProduct(product)">Save</button>
+            <button class="btn btn-ghost" :disabled="store.settings.parentalLock" @click="cancelProductEdit">Cancel</button>
+          </div>
+        </article>
+        <ProductCard
+          v-else
+          :product="product"
+          :locked="store.settings.parentalLock"
+          @decrease="decreaseQty"
+          @edit="startProductEdit"
+          @toggle-stock="toggleStock"
+          @add-shopping="addToShopping"
+          @remove="removeProduct"
+        />
+      </template>
     </div>
   </Dashboard>
 </template>
@@ -40,6 +61,14 @@ const newProduct = ref({
   quantity: 1,
   expirationDate: '',
   recurrentShopping: false
+})
+const editingProductId = ref('')
+const editProduct = ref({
+  name: '',
+  quantity: 1,
+  expirationDate: '',
+  recurrentShopping: false,
+  inStock: true
 })
 
 const createProduct = async () => {
@@ -93,7 +122,54 @@ const removeProduct = async (product) => {
   if (store.settings.parentalLock) {
     return
   }
+
+  if (editingProductId.value === product.id) {
+    editingProductId.value = ''
+  }
+
   await api.delete(`/products/${product.id}`)
+  await store.refreshAll()
+}
+
+const startProductEdit = (product) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  editingProductId.value = product.id
+  editProduct.value = {
+    name: product.name || '',
+    quantity: Number(product.quantity || 0),
+    expirationDate: product.expirationDate ? product.expirationDate.slice(0, 10) : '',
+    recurrentShopping: Boolean(product.recurrentShopping),
+    inStock: Boolean(product.inStock)
+  }
+}
+
+const cancelProductEdit = () => {
+  editingProductId.value = ''
+}
+
+const saveProduct = async (product) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  if (!editProduct.value.name) {
+    return
+  }
+
+  const quantity = Math.max(Number(editProduct.value.quantity || 0), 0)
+  await api.put(`/products/${product.id}`, {
+    ...product,
+    name: editProduct.value.name,
+    quantity,
+    expirationDate: editProduct.value.expirationDate,
+    recurrentShopping: editProduct.value.recurrentShopping,
+    inStock: editProduct.value.inStock && quantity > 0
+  })
+
+  editingProductId.value = ''
   await store.refreshAll()
 }
 </script>

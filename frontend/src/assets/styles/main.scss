@@ -144,6 +144,106 @@ h1, h2, h3, h4 {
   margin-top: 8px;
 }
 
+.member-edit-grid {
+  display: grid;
+  gap: $spacing-xs;
+}
+
+.member-edit-grid input {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.event-edit-grid {
+  display: grid;
+  gap: $spacing-xs;
+}
+
+.event-edit-grid input,
+.event-edit-grid select {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.task-edit-grid {
+  display: grid;
+  gap: $spacing-xs;
+}
+
+.task-edit-grid input,
+.task-edit-grid select {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.list-edit-grid {
+  display: grid;
+  gap: $spacing-xs;
+}
+
+.list-edit-grid input {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.product-edit-grid {
+  display: grid;
+  gap: $spacing-xs;
+}
+
+.product-edit-grid input,
+.product-edit-grid select {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.shopping-edit-grid {
+  display: grid;
+  gap: $spacing-xs;
+}
+
+.shopping-edit-grid input,
+.shopping-edit-grid select {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.recipe-edit-grid,
+.meal-edit-grid {
+  display: grid;
+  gap: $spacing-xs;
+}
+
+.recipe-edit-grid input,
+.recipe-edit-grid select,
+.recipe-edit-grid textarea,
+.meal-edit-grid input,
+.meal-edit-grid select {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
 .btn {
   margin: $spacing-sm 0;
   border: none;

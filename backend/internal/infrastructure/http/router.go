@@ -39,6 +39,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 		api.POST("/recipes/:id/prepare", deps.Recipes.Prepare)
 		api.GET("/meal-plans", deps.MealPlans.List)
 		api.POST("/meal-plans", deps.MealPlans.Create)
+		api.PUT("/meal-plans/:id", deps.MealPlans.Update)
 		api.DELETE("/meal-plans/:id", deps.MealPlans.Delete)
 	}
 

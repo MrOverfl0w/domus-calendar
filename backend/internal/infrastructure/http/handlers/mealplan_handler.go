@@ -11,7 +11,9 @@ import (
 
 type MealPlanHandler struct{ service *application.MealPlanService }
 
-func NewMealPlanHandler(s *application.MealPlanService) *MealPlanHandler { return &MealPlanHandler{service: s} }
+func NewMealPlanHandler(s *application.MealPlanService) *MealPlanHandler {
+	return &MealPlanHandler{service: s}
+}
 
 func (h *MealPlanHandler) Create(c *gin.Context) {
 	var input mealplans.MealPlan
@@ -33,6 +35,20 @@ func (h *MealPlanHandler) List(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, items)
+}
+
+func (h *MealPlanHandler) Update(c *gin.Context) {
+	var input mealplans.MealPlan
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	input.ID = c.Param("id")
+	if err := h.service.Update(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, input)
 }
 
 func (h *MealPlanHandler) Delete(c *gin.Context) {

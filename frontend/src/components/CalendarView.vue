@@ -36,14 +36,37 @@
       <section v-for="group in groupedEvents" :key="group.label">
         <h4>{{ group.label }}</h4>
         <div class="grid">
-          <EventCard
-            v-for="event in group.items"
-            :key="event.id"
-            :event="event"
-            :weather="weatherForEvent(event.date)"
-            :locked="store.settings.parentalLock"
-            @remove="removeEvent"
-          />
+          <template v-for="event in group.items" :key="event.id">
+            <article
+              v-if="editingEventId === event.id"
+              class="tile"
+              :style="{ borderLeftColor: editEvent.color || '#2C3E50' }"
+            >
+              <div class="event-edit-grid">
+                <input v-model="editEvent.title" type="text" placeholder="Event title" required :disabled="store.settings.parentalLock" />
+                <input v-model="editEvent.date" type="date" required :disabled="store.settings.parentalLock" />
+                <input v-model="editEvent.color" type="color" :disabled="store.settings.parentalLock" />
+                <select v-model="editEvent.type" :disabled="store.settings.parentalLock">
+                  <option value="custom">Custom</option>
+                  <option value="birthday">Birthday</option>
+                  <option value="birthday-reminder">Birthday Reminder</option>
+                </select>
+                <input v-model="editEvent.assignedMembers" type="text" placeholder="Assigned member IDs (comma)" :disabled="store.settings.parentalLock" />
+              </div>
+              <div class="inline-actions">
+                <button class="btn" :disabled="store.settings.parentalLock" @click="saveEvent(event)">Save</button>
+                <button class="btn btn-ghost" :disabled="store.settings.parentalLock" @click="cancelEdit">Cancel</button>
+              </div>
+            </article>
+            <EventCard
+              v-else
+              :event="event"
+              :weather="weatherForEvent(event.date)"
+              :locked="store.settings.parentalLock"
+              @edit="startEdit"
+              @remove="removeEvent"
+            />
+          </template>
         </div>
       </section>
     </div>
@@ -67,6 +90,14 @@ import api from '../services/api'
 const store = useDomusStore()
 const modes = ['day', 'week', 'month', 'schedule']
 const newEvent = ref({
+  title: '',
+  date: '',
+  color: '#2C3E50',
+  type: 'custom',
+  assignedMembers: ''
+})
+const editingEventId = ref('')
+const editEvent = ref({
   title: '',
   date: '',
   color: '#2C3E50',
@@ -166,7 +197,56 @@ const removeEvent = async (event) => {
   if (store.settings.parentalLock) {
     return
   }
+
+  if (editingEventId.value === event.id) {
+    editingEventId.value = ''
+  }
+
   await api.delete(`/events/${event.id}`)
+  await store.refreshAll()
+}
+
+const startEdit = (event) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  editingEventId.value = event.id
+  editEvent.value = {
+    title: event.title || '',
+    date: event.date ? event.date.slice(0, 10) : '',
+    color: event.colors?.[0] || '#2C3E50',
+    type: event.type || 'custom',
+    assignedMembers: (event.assignedMembers || []).join(', ')
+  }
+}
+
+const cancelEdit = () => {
+  editingEventId.value = ''
+}
+
+const saveEvent = async (event) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  if (!editEvent.value.title || !editEvent.value.date) {
+    return
+  }
+
+  await api.put(`/events/${event.id}`, {
+    ...event,
+    title: editEvent.value.title,
+    date: editEvent.value.date,
+    assignedMembers: editEvent.value.assignedMembers
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+    colors: [editEvent.value.color],
+    type: editEvent.value.type
+  })
+
+  editingEventId.value = ''
   await store.refreshAll()
 }
 </script>

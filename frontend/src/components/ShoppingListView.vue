@@ -10,20 +10,44 @@
       Autopopulate Out of Stock
     </button>
     <div class="grid">
-      <ShoppingItem
-        v-for="(item, index) in store.shoppingLists"
-        :key="item.id || index"
-        :item="item"
-        :index="index"
-        :locked="store.settings.parentalLock"
-        @remove="removeList"
-      />
+      <template v-for="(item, index) in store.shoppingLists" :key="item.id || index">
+        <article v-if="editingListId === item.id" class="tile">
+          <h4>Edit Shopping List {{ index + 1 }}</h4>
+          <div class="shopping-edit-grid">
+            <input
+              v-model="editList.manualAddedCsv"
+              type="text"
+              placeholder="Manual items (comma separated)"
+              :disabled="store.settings.parentalLock"
+            />
+            <input
+              v-model="editList.productIdsCsv"
+              type="text"
+              placeholder="Product IDs (comma separated)"
+              :disabled="store.settings.parentalLock"
+            />
+            <p class="muted">Available products: {{ availableProducts }}</p>
+          </div>
+          <div class="inline-actions">
+            <button class="btn" :disabled="store.settings.parentalLock" @click="saveList(item)">Save</button>
+            <button class="btn btn-ghost" :disabled="store.settings.parentalLock" @click="cancelListEdit">Cancel</button>
+          </div>
+        </article>
+        <ShoppingItem
+          v-else
+          :item="item"
+          :index="index"
+          :locked="store.settings.parentalLock"
+          @edit="startListEdit"
+          @remove="removeList"
+        />
+      </template>
     </div>
   </Dashboard>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Dashboard from "./Dashboard.vue";
 import ShoppingItem from "./subcomponents/ShoppingItem.vue";
 import { useDomusStore } from "../store";
@@ -31,6 +55,18 @@ import api from "../services/api";
 
 const store = useDomusStore();
 const manualItem = ref('')
+const editingListId = ref('')
+const editList = ref({ manualAddedCsv: '', productIdsCsv: '' })
+
+const availableProducts = computed(() =>
+  store.products.map((product) => `${product.name} (${product.id})`).join(', ') || 'No products available'
+)
+
+const parseCsv = (value) =>
+  value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
 
 const autopopulate = async () => {
   if (store.settings.parentalLock) {
@@ -63,7 +99,46 @@ const removeList = async (list) => {
   if (store.settings.parentalLock) {
     return
   }
+
+  if (editingListId.value === list.id) {
+    editingListId.value = ''
+  }
+
   await api.delete(`/shopping-list/${list.id}`)
+  await store.refreshAll()
+}
+
+const startListEdit = (list) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  editingListId.value = list.id
+  editList.value = {
+    manualAddedCsv: (list.manualAdded || []).join(', '),
+    productIdsCsv: (list.productIds || []).join(', ')
+  }
+}
+
+const cancelListEdit = () => {
+  editingListId.value = ''
+}
+
+const saveList = async (list) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  const manualAdded = parseCsv(editList.value.manualAddedCsv)
+  const productIds = parseCsv(editList.value.productIdsCsv)
+
+  await api.put(`/shopping-list/${list.id}`, {
+    ...list,
+    manualAdded,
+    productIds
+  })
+
+  editingListId.value = ''
   await store.refreshAll()
 }
 </script>

@@ -23,14 +23,36 @@
     <section v-for="period in periods" :key="period">
       <h4>{{ period }}</h4>
       <div class="grid">
-        <TaskCard
-          v-for="task in filtered(period)"
-          :key="task.id"
-          :task="task"
-          :locked="store.settings.parentalLock"
-          @complete="completeTask"
-          @remove="removeTask"
-        />
+        <template v-for="task in filtered(period)" :key="task.id">
+          <article v-if="editingTaskId === task.id" class="tile">
+            <div class="task-edit-grid">
+              <input v-model="editTask.title" type="text" placeholder="Task title" required :disabled="store.settings.parentalLock" />
+              <select v-model="editTask.timeOfDay" :disabled="store.settings.parentalLock">
+                <option value="morning">Morning</option>
+                <option value="afternoon">Afternoon</option>
+                <option value="evening">Evening</option>
+              </select>
+              <input v-model="editTask.dueTime" type="time" :disabled="store.settings.parentalLock" />
+              <input v-model="editTask.recurrence" type="text" placeholder="daily / weekly / once" :disabled="store.settings.parentalLock" />
+              <select v-model="editTask.assignedMemberId" :disabled="store.settings.parentalLock">
+                <option value="">Unassigned</option>
+                <option v-for="member in store.members" :key="member.id" :value="member.id">{{ member.name }}</option>
+              </select>
+            </div>
+            <div class="inline-actions">
+              <button class="btn" :disabled="store.settings.parentalLock" @click="saveTask(task)">Save</button>
+              <button class="btn btn-ghost" :disabled="store.settings.parentalLock" @click="cancelTaskEdit">Cancel</button>
+            </div>
+          </article>
+          <TaskCard
+            v-else
+            :task="task"
+            :locked="store.settings.parentalLock"
+            @complete="completeTask"
+            @edit="startTaskEdit"
+            @remove="removeTask"
+          />
+        </template>
       </div>
     </section>
   </Dashboard>
@@ -48,6 +70,14 @@ const store = useDomusStore();
 const periods = ["morning", "afternoon", "evening"];
 const filtered = (period) => groupTasksByTimeOfDay(store.tasks)[period];
 const newTask = ref({
+  title: '',
+  timeOfDay: 'morning',
+  dueTime: '',
+  recurrence: 'daily',
+  assignedMemberId: ''
+})
+const editingTaskId = ref('')
+const editTask = ref({
   title: '',
   timeOfDay: 'morning',
   dueTime: '',
@@ -84,7 +114,49 @@ const removeTask = async (task) => {
   if (store.settings.parentalLock) {
     return
   }
+
+  if (editingTaskId.value === task.id) {
+    editingTaskId.value = ''
+  }
+
   await api.delete(`/tasks/${task.id}`)
+  await store.refreshAll()
+}
+
+const startTaskEdit = (task) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  editingTaskId.value = task.id
+  editTask.value = {
+    title: task.title || '',
+    timeOfDay: task.timeOfDay || 'morning',
+    dueTime: task.dueTime || '',
+    recurrence: task.recurrence || 'daily',
+    assignedMemberId: task.assignedMemberId || ''
+  }
+}
+
+const cancelTaskEdit = () => {
+  editingTaskId.value = ''
+}
+
+const saveTask = async (task) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  if (!editTask.value.title) {
+    return
+  }
+
+  await api.put(`/tasks/${task.id}`, {
+    ...task,
+    ...editTask.value
+  })
+
+  editingTaskId.value = ''
   await store.refreshAll()
 }
 </script>

@@ -14,7 +14,7 @@ func Load() Config {
 		Port:        getEnv("PORT", "8080"),
 		MongoURI:    getEnv("MONGO_URI", "mongodb://localhost:27017"),
 		MongoDBName: getEnv("MONGO_DB", "domus_calendar"),
-		JWTSecret:   getEnv("JWT_SECRET", "domus-dev-secret"),
+		JWTSecret:   getEnv("JWT_SECRET", "domus-dev-secret-change-in-production"),
 	}
 }
 

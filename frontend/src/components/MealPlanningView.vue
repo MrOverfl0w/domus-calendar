@@ -31,13 +31,27 @@
     </form>
 
     <div class="grid">
-      <DayPlan v-for="plan in store.mealPlans" :key="plan.id" :plan="plan" />
+      <article class="tile" v-for="week in weekSummary" :key="week.label">
+        <h4>{{ week.label }}</h4>
+        <p>{{ week.count }} planned day(s)</p>
+      </article>
+    </div>
+
+    <div class="grid">
+      <DayPlan
+        v-for="plan in store.mealPlans"
+        :key="plan.id"
+        :plan="plan"
+        :recipe-map="recipeMap"
+        :locked="store.settings.parentalLock"
+        @remove="removePlan"
+      />
     </div>
   </Dashboard>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import Dashboard from "./Dashboard.vue";
 import DayPlan from "./subcomponents/DayPlan.vue";
 import RecipeAssignment from "./subcomponents/RecipeAssignment.vue";
@@ -51,6 +65,22 @@ const breakfast = ref("");
 const lunch = ref("");
 const dinner = ref("");
 const snack = ref("");
+
+const recipeMap = computed(() =>
+  Object.fromEntries(store.recipes.map((recipe) => [recipe.id, recipe.title]))
+)
+
+const weekSummary = computed(() => {
+  const groups = new Map()
+  for (const plan of store.mealPlans) {
+    const date = new Date(plan.date)
+    const weekStart = new Date(date)
+    weekStart.setDate(date.getDate() - date.getDay())
+    const label = `Week of ${weekStart.toLocaleDateString()}`
+    groups.set(label, (groups.get(label) || 0) + 1)
+  }
+  return [...groups.entries()].map(([label, count]) => ({ label, count }))
+})
 
 const savePlan = async () => {
   if (store.settings.parentalLock) {
@@ -72,4 +102,12 @@ const savePlan = async () => {
 
   await store.refreshAll();
 };
+
+const removePlan = async (plan) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+  await api.delete(`/meal-plans/${plan.id}`)
+  await store.refreshAll()
+}
 </script>

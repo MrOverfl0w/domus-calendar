@@ -14,9 +14,13 @@
         :style="{ backgroundColor: color }"
       />
     </div>
+    <div class="inline-actions">
+      <button class="btn btn-ghost" :disabled="locked" @click="$emit('remove', event)">Delete</button>
+    </div>
   </article>
 </template>
 
 <script setup>
-defineProps({ event: Object, weather: String });
+defineProps({ event: Object, weather: String, locked: Boolean });
+defineEmits(['remove']);
 </script>

@@ -99,6 +99,31 @@ h1, h2, h3, h4 {
   gap: $spacing-sm;
 }
 
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: $spacing-sm;
+  margin-bottom: $spacing-md;
+}
+
+.form-grid input,
+.form-grid select,
+.form-grid textarea,
+.inline-input input,
+.inline-actions input,
+.inline-actions select {
+  width: 100%;
+  border: 1px solid #d5dde4;
+  border-radius: $border-radius;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.form-grid textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
 .tile {
   background: #fff;
   padding: $spacing-sm;
@@ -110,6 +135,13 @@ h1, h2, h3, h4 {
 .check-item {
   display: flex;
   gap: $spacing-xs;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin-top: 8px;
 }
 
 .btn {

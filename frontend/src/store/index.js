@@ -6,6 +6,7 @@ const REWARDS_KEY = 'domus.rewards'
 
 export const useDomusStore = defineStore('domus', {
   state: () => ({
+    members: [],
     events: [],
     tasks: [],
     lists: [],
@@ -83,7 +84,8 @@ export const useDomusStore = defineStore('domus', {
       this.persistPreferences()
     },
     async refreshAll() {
-      const [events, tasks, lists, products, shoppingLists, recipes, mealPlans] = await Promise.all([
+      const [members, events, tasks, lists, products, shoppingLists, recipes, mealPlans] = await Promise.all([
+        api.get('/members'),
         api.get('/events'),
         api.get('/tasks'),
         api.get('/lists'),
@@ -93,6 +95,7 @@ export const useDomusStore = defineStore('domus', {
         api.get('/meal-plans')
       ])
 
+      this.members = members.data
       this.events = events.data
       this.tasks = tasks.data
       this.lists = lists.data

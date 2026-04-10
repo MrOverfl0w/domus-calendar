@@ -7,6 +7,7 @@
       <p><strong>Sleep:</strong> {{ store.settings.sleepStart }} - {{ store.settings.sleepEnd }}</p>
     </section>
     <nav>
+      <RouterLink to="/members">Members</RouterLink>
       <RouterLink to="/calendar">Calendar</RouterLink>
       <RouterLink to="/tasks">Tasks</RouterLink>
       <RouterLink to="/lists">Lists</RouterLink>

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import CalendarView from '../components/CalendarView.vue'
+import MembersView from '../components/MembersView.vue'
 import TasksView from '../components/TasksView.vue'
 import ListsView from '../components/ListsView.vue'
 import ProductsView from '../components/ProductsView.vue'
@@ -9,6 +10,7 @@ import MealPlanningView from '../components/MealPlanningView.vue'
 
 const routes = [
   { path: '/', redirect: '/calendar' },
+  { path: '/members', component: MembersView },
   { path: '/calendar', component: CalendarView },
   { path: '/tasks', component: TasksView },
   { path: '/lists', component: ListsView },

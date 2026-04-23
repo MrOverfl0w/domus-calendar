@@ -44,6 +44,17 @@ npm run dev
 
 Open `http://localhost:5173`.
 
+## Run Full Project In One Terminal
+
+From the project root:
+
+```bash
+bash run-dev.sh
+```
+
+This starts backend and frontend together in the same terminal.
+When you stop the command (`Ctrl+C`), the script also stops the backend process.
+
 ### Note for Windows + Git Bash
 
 `npm run build` can fail with an absolute-path Rollup error in Git Bash. Run the build from PowerShell/CMD (`npm run build`) to avoid path translation issues.

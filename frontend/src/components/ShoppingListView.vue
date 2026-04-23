@@ -20,13 +20,52 @@
               placeholder="Manual items (comma separated)"
               :disabled="store.settings.parentalLock"
             />
-            <input
-              v-model="editList.productIdsCsv"
-              type="text"
-              placeholder="Product IDs (comma separated)"
-              :disabled="store.settings.parentalLock"
-            />
-            <p class="muted">Available products: {{ availableProducts }}</p>
+            <div class="member-select-block">
+              <div class="member-dropdown">
+                <button
+                  class="member-dropdown-toggle"
+                  type="button"
+                  :disabled="store.settings.parentalLock"
+                  @click="productOpen = !productOpen"
+                >
+                  <span>{{ editList.productIds.length ? `${editList.productIds.length} products selected` : 'Select products' }}</span>
+                  <span class="member-dropdown-caret">{{ productOpen ? '▲' : '▼' }}</span>
+                </button>
+                <div v-if="productOpen" class="member-dropdown-panel">
+                  <input
+                    v-model="productQuery"
+                    class="member-dropdown-search"
+                    type="text"
+                    placeholder="Search products"
+                    :disabled="store.settings.parentalLock"
+                  />
+                  <button
+                    v-for="product in filteredProducts"
+                    :key="product.id"
+                    class="member-dropdown-option"
+                    type="button"
+                    :disabled="store.settings.parentalLock"
+                    @click="toggleProductSelection(product.id)"
+                  >
+                    <span>{{ product.name }}</span>
+                    <span class="member-dropdown-check" v-if="editList.productIds.includes(product.id)">Selected</span>
+                  </button>
+                  <p v-if="!filteredProducts.length" class="muted member-dropdown-empty">No products match your search.</p>
+                </div>
+              </div>
+              <div class="member-pills" v-if="editList.productIds.length">
+                <button
+                  v-for="productId in editList.productIds"
+                  :key="`product-${productId}`"
+                  class="member-pill"
+                  type="button"
+                  :disabled="store.settings.parentalLock"
+                  @click="removeProductSelection(productId)"
+                >
+                  {{ productName(productId) }} x
+                </button>
+              </div>
+            </div>
           </div>
           <div class="inline-actions">
             <button class="btn" :disabled="store.settings.parentalLock" @click="saveList(item)">Save</button>
@@ -56,11 +95,19 @@ import api from "../services/api";
 const store = useDomusStore();
 const manualItem = ref('')
 const editingListId = ref('')
-const editList = ref({ manualAddedCsv: '', productIdsCsv: '' })
+const productQuery = ref('')
+const productOpen = ref(false)
+const editList = ref({ manualAddedCsv: '', productIds: [] })
 
-const availableProducts = computed(() =>
-  store.products.map((product) => `${product.name} (${product.id})`).join(', ') || 'No products available'
-)
+const filteredProducts = computed(() => {
+  const query = productQuery.value.trim().toLowerCase()
+  return store.products.filter((product) =>
+    !query || product.name.toLowerCase().includes(query)
+  )
+})
+
+const productName = (productId) =>
+  store.products.find((product) => product.id === productId)?.name || productId
 
 const parseCsv = (value) =>
   value
@@ -116,12 +163,27 @@ const startListEdit = (list) => {
   editingListId.value = list.id
   editList.value = {
     manualAddedCsv: (list.manualAdded || []).join(', '),
-    productIdsCsv: (list.productIds || []).join(', ')
+    productIds: [...(list.productIds || [])]
   }
+  productQuery.value = ''
+  productOpen.value = false
 }
 
 const cancelListEdit = () => {
   editingListId.value = ''
+  productOpen.value = false
+}
+
+const toggleProductSelection = (productId) => {
+  if (editList.value.productIds.includes(productId)) {
+    editList.value.productIds = editList.value.productIds.filter((id) => id !== productId)
+  } else {
+    editList.value.productIds.push(productId)
+  }
+}
+
+const removeProductSelection = (productId) => {
+  editList.value.productIds = editList.value.productIds.filter((id) => id !== productId)
 }
 
 const saveList = async (list) => {
@@ -130,7 +192,7 @@ const saveList = async (list) => {
   }
 
   const manualAdded = parseCsv(editList.value.manualAddedCsv)
-  const productIds = parseCsv(editList.value.productIdsCsv)
+  const productIds = [...editList.value.productIds]
 
   await api.put(`/shopping-list/${list.id}`, {
     ...list,
@@ -139,6 +201,7 @@ const saveList = async (list) => {
   })
 
   editingListId.value = ''
+  productOpen.value = false
   await store.refreshAll()
 }
 </script>

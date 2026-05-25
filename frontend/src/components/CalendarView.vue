@@ -6,7 +6,7 @@
         <p class="muted">Weather for {{ store.settings.weatherLocation }}</p>
       </div>
       <div class="view-controls">
-        <button class="btn" type="button" @click="openCreateModal">Add Event</button>
+        <button class="btn" type="button" @click="openCreateModal({}, $event)">Add Event</button>
         <div class="mode-switch">
           <button
             v-for="mode in modes"
@@ -32,7 +32,36 @@
       </div>
     </div>
 
-    <div v-if="createModalOpen || isEditingEvent" class="modal-overlay" @click.self="closeEventModal">
+    <div v-if="createModalOpen && !isEditingEvent" class="quick-create-layer" @click.self="closeCreateModal">
+      <div class="quick-create-popover" :style="quickCreateStyle" role="dialog" aria-modal="true" aria-label="Quick add event" @click.stop>
+        <div class="quick-create-header">
+          <h4>Add Event</h4>
+          <button class="btn btn-ghost" type="button" @click="closeCreateModal">Close</button>
+        </div>
+        <form class="form-grid quick-create-form" @submit.prevent="createEvent">
+          <input ref="quickCreateTitleInput" v-model="newEvent.title" type="text" placeholder="Event title" required :disabled="store.settings.parentalLock" />
+          <input v-model="newEvent.date" type="date" required :disabled="store.settings.parentalLock" />
+          <label>
+            <input v-model="newEvent.allDay" type="checkbox" :disabled="store.settings.parentalLock" class="w-auto" />
+            All day
+          </label>
+          <input v-if="!newEvent.allDay" v-model="newEvent.time" type="time" required :disabled="store.settings.parentalLock" />
+          <div v-if="!newEvent.allDay" class="duration-field quick-create-duration">
+            <input v-model.number="newEvent.durationValue" type="number" min="1" step="1" placeholder="Duration" :disabled="store.settings.parentalLock" />
+            <select v-model="newEvent.durationUnit" :disabled="store.settings.parentalLock">
+              <option value="minutes">Minutes</option>
+              <option value="hours">Hours</option>
+            </select>
+          </div>
+          <div class="quick-create-actions">
+            <button class="btn" type="submit" :disabled="store.settings.parentalLock || !newEvent.title || !newEvent.date || (!newEvent.allDay && !newEvent.time)">Add Event</button>
+            <button class="btn btn-ghost" type="button" :disabled="store.settings.parentalLock" @click="closeCreateModal">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div v-if="isEditingEvent" class="modal-overlay" @click.self="closeEventModal">
       <div class="modal-shell" role="dialog" aria-modal="true" :aria-labelledby="eventModalTitleId">
         <div class="modal-header">
           <h4 :id="eventModalTitleId">{{ isEditingEvent ? 'Edit Event' : 'Add Event' }}</h4>
@@ -42,8 +71,12 @@
           <template v-if="isEditingEvent">
             <input v-model="editEvent.title" type="text" placeholder="Event title" required :disabled="store.settings.parentalLock" />
             <input v-model="editEvent.date" type="date" required :disabled="store.settings.parentalLock" />
-            <input v-model="editEvent.time" type="time" :disabled="store.settings.parentalLock" />
-            <div class="duration-field">
+            <label>
+              <input v-model="editEvent.allDay" type="checkbox" :disabled="store.settings.parentalLock" />
+              All day
+            </label>
+            <input v-if="!editEvent.allDay" v-model="editEvent.time" type="time" required :disabled="store.settings.parentalLock" />
+            <div v-if="!editEvent.allDay" class="duration-field">
               <input v-model.number="editEvent.durationValue" type="number" min="1" step="1" placeholder="Duration" :disabled="store.settings.parentalLock" />
               <select v-model="editEvent.durationUnit" :disabled="store.settings.parentalLock">
                 <option value="minutes">Minutes</option>
@@ -107,80 +140,9 @@
               </div>
             </div>
           </template>
-          <template v-else>
-            <input v-model="newEvent.title" type="text" placeholder="Event title" required :disabled="store.settings.parentalLock" />
-            <input v-model="newEvent.date" type="date" required :disabled="store.settings.parentalLock" />
-            <input v-model="newEvent.time" type="time" :disabled="store.settings.parentalLock" />
-            <div class="duration-field">
-              <input v-model.number="newEvent.durationValue" type="number" min="1" step="1" placeholder="Duration" :disabled="store.settings.parentalLock" />
-              <select v-model="newEvent.durationUnit" :disabled="store.settings.parentalLock">
-                <option value="minutes">Minutes</option>
-                <option value="hours">Hours</option>
-              </select>
-            </div>
-            <label>
-              <input v-model="newEvent.useCustomColor" type="checkbox" :disabled="store.settings.parentalLock" />
-              Use personalized color
-            </label>
-            <input v-if="newEvent.useCustomColor" v-model="newEvent.color" type="color" :disabled="store.settings.parentalLock" />
-            <select v-model="newEvent.type" :disabled="store.settings.parentalLock">
-              <option value="custom">Custom</option>
-              <option value="birthday">Birthday</option>
-              <option value="birthday-reminder">Birthday Reminder</option>
-            </select>
-            <div class="member-select-block">
-              <div class="member-dropdown">
-                <button
-                  class="member-dropdown-toggle"
-                  type="button"
-                  :disabled="store.settings.parentalLock"
-                  @click="newMemberOpen = !newMemberOpen"
-                >
-                  <span>{{ newEvent.assignedMembers.length ? `${newEvent.assignedMembers.length} members selected` : 'Select members' }}</span>
-                  <span class="member-dropdown-caret">{{ newMemberOpen ? '▲' : '▼' }}</span>
-                </button>
-                <div v-if="newMemberOpen" class="member-dropdown-panel">
-                  <input
-                    v-model="newMemberQuery"
-                    class="member-dropdown-search"
-                    type="text"
-                    placeholder="Search members"
-                    :disabled="store.settings.parentalLock"
-                  />
-                  <button
-                    v-for="member in filteredMembers(newMemberQuery, newEvent.assignedMembers)"
-                    :key="member.id"
-                    class="member-dropdown-option"
-                    type="button"
-                    :disabled="store.settings.parentalLock"
-                    @click="toggleNewEventMember(member.id)"
-                  >
-                    <span>{{ member.name }}</span>
-                    <span class="member-dropdown-check" v-if="newEvent.assignedMembers.includes(member.id)">Selected</span>
-                  </button>
-                  <p v-if="!filteredMembers(newMemberQuery, newEvent.assignedMembers).length" class="muted member-dropdown-empty">No members match your search.</p>
-                </div>
-              </div>
-              <div class="member-pills" v-if="newEvent.assignedMembers.length">
-                <button
-                  v-for="memberId in newEvent.assignedMembers"
-                  :key="`new-${memberId}`"
-                  class="member-pill"
-                  type="button"
-                  :disabled="store.settings.parentalLock"
-                  @click="removeNewEventMember(memberId)"
-                >
-                  {{ memberName(memberId) }} x
-                </button>
-              </div>
-            </div>
-          </template>
           <div class="modal-actions">
             <button v-if="isEditingEvent" class="btn" type="button" :disabled="store.settings.parentalLock" @click="saveEvent">
               Save Event
-            </button>
-            <button v-else class="btn" type="button" :disabled="store.settings.parentalLock" @click="createEvent">
-              Add Event
             </button>
             <button class="btn btn-ghost" type="button" :disabled="store.settings.parentalLock" @click="closeEventModal">Cancel</button>
           </div>
@@ -214,7 +176,7 @@
         <div class="timeline-day-header">{{ singleDayLabel(viewDate) }}</div>
 
         <div class="timeline-time-label timeline-all-day-label">All day</div>
-        <div class="timeline-cell timeline-all-day-cell">
+        <div class="timeline-cell timeline-all-day-cell" :class="{ 'is-selected-slot': isSelectedCell(viewDateKey) }" @click.self="openCreateModalForDate(viewDateKey, '', $event, true)">
           <button
             v-for="event in allDayEventsForDay(viewDateKey)"
             :key="event.id"
@@ -228,12 +190,14 @@
           </button>
         </div>
 
-        <div class="timeline-time-axis">
+        <div class="timeline-time-axis" :style="{ height: timelineDayTrackHeight }">
           <div v-for="hour in scheduleHours" :key="`day-hour-${hour}`" class="timeline-time-label timeline-time-label-body">
             {{ hourLabel(hour) }}
           </div>
         </div>
-        <div class="timeline-day-track timeline-day-track-single">
+        <div class="timeline-day-track timeline-day-track-single" :style="{ height: timelineDayTrackHeight }" @click.self="openTimedCreateModal(viewDateKey, $event)" @mousemove="updateDayHover($event)" @mouseleave="clearDayHover">
+          <div v-if="hoveredDayMinute != null && !createModalOpen" class="timeline-hover-slot timeline-hover-slot-day timeline-hover-slot-preview" :style="hoveredDaySlotStyle" />
+          <div v-if="isSelectedTimedSlot(viewDateKey)" class="timeline-hover-slot timeline-hover-slot-day" :style="selectedTimedSlotStyle('day')" />
           <div
             v-for="hour in scheduleHours.slice(1)"
             :key="`day-separator-${hour}`"
@@ -267,7 +231,7 @@
         </div>
 
         <div class="timeline-time-label timeline-all-day-label">All day</div>
-        <div v-for="day in weekDays" :key="`all-day-${day.key}`" class="timeline-cell">
+        <div v-for="day in weekDays" :key="`all-day-${day.key}`" class="timeline-cell" :class="{ 'is-selected-slot': isSelectedCell(day.key) }" @click.self="openCreateModalForDate(day.key, '', $event, true)">
           <button
             v-for="event in allDayEventsForDay(day.key)"
             :key="event.id"
@@ -296,7 +260,12 @@
           :key="`${day.key}-track`"
           class="timeline-day-track"
           :style="{ gridColumn: day.gridColumn, height: `${weekTimelineTotalHeight}px` }"
+          @click.self="openTimedCreateModal(day.key, $event)"
+          @mousemove="updateWeekHover(day.key, $event)"
+          @mouseleave="clearWeekHover"
         >
+          <div v-if="hoveredWeekCell.dayKey === day.key && hoveredWeekCell.hour != null && !createModalOpen" class="timeline-hover-slot timeline-hover-slot-week timeline-hover-slot-preview" :style="hoveredWeekSlotStyle(hoveredWeekCell.hour)" />
+          <div v-if="isSelectedTimedSlot(day.key)" class="timeline-hover-slot timeline-hover-slot-week" :style="selectedTimedSlotStyle('week')" />
           <div
             v-for="hour in scheduleHours.slice(1)"
             :key="`${day.key}-separator-${hour}`"
@@ -328,7 +297,8 @@
           v-for="cell in monthCells"
           :key="cell.key"
           class="month-cell"
-          :class="{ 'is-current-month': cell.inCurrentMonth }"
+          :class="{ 'is-current-month': cell.inCurrentMonth, 'is-selected-slot': isSelectedCell(cell.key) }"
+          @click.self="openCreateModalForDate(cell.key, '', $event)"
         >
           <div class="month-day-number">{{ cell.date.getDate() }}</div>
           <button
@@ -350,7 +320,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Dashboard from './Dashboard.vue'
 import EventCard from './subcomponents/EventCard.vue'
 import { useDomusStore } from '../store'
@@ -361,26 +331,31 @@ const modes = ['day', 'week', 'month', 'schedule']
 const scheduleHours = Array.from({ length: 24 }, (_, hour) => hour)
 const monthHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-const newEvent = ref({
+const createEventTemplate = (date = '', time = '', allDay = false) => ({
   title: '',
-  date: '',
-  time: '',
-  durationValue: 60,
-  durationUnit: 'minutes',
+  date,
+  time,
+  allDay,
+  durationValue: 1,
+  durationUnit: 'hours',
   useCustomColor: false,
   color: '#2C3E50',
   type: 'custom',
   assignedMembers: []
 })
+
+const newEvent = ref(createEventTemplate())
 const newMemberQuery = ref('')
 const newMemberOpen = ref(false)
 const createModalOpen = ref(false)
+const quickCreatePosition = ref({ top: 120, left: 120 })
 
 const editingEventId = ref('')
 const editEvent = ref({
   title: '',
   date: '',
   time: '',
+  allDay: false,
   durationValue: 60,
   durationUnit: 'minutes',
   useCustomColor: false,
@@ -390,9 +365,18 @@ const editEvent = ref({
 })
 const editMemberQuery = ref('')
 const editMemberOpen = ref(false)
+const quickCreateTitleInput = ref(null)
 
 const viewAnchor = ref(new Date())
 const selectedMode = computed(() => store.settings.calendarViewMode)
+const hoveredDayMinute = ref(null)
+const hoveredWeekCell = ref({ dayKey: '', hour: null })
+const selectedSlot = ref({ kind: '', dayKey: '', startMinute: 0 })
+const quickCreateStyle = computed(() => ({
+  top: `${quickCreatePosition.value.top}px`,
+  left: `${quickCreatePosition.value.left}px`
+}))
+const newEventDurationMinutes = computed(() => newEvent.value.allDay ? 0 : durationToMinutes(newEvent.value.durationValue, newEvent.value.durationUnit))
 
 const parseEventDate = (value) => {
   if (!value) {
@@ -426,6 +410,31 @@ const clampToMidnight = (date) => {
   value.setHours(0, 0, 0, 0)
   return value
 }
+
+const clampMinutes = (minutes) => Math.min((24 * 60) - 1, Math.max(0, Math.round(minutes)))
+
+const minutesToTimeValue = (minutes) => {
+  const clamped = clampMinutes(minutes)
+  const hours = `${Math.floor(clamped / 60)}`.padStart(2, '0')
+  const mins = `${clamped % 60}`.padStart(2, '0')
+  return `${hours}:${mins}`
+}
+
+const timeValueToMinutes = (value) => {
+  if (!value || !/^\d{2}:\d{2}$/.test(value)) {
+    return null
+  }
+
+  const [hours, minutes] = value.split(':').map(Number)
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    return null
+  }
+
+  return clampMinutes((hours * 60) + minutes)
+}
+
+const roundMinutesToQuarterHour = (minutes) => Math.round(minutes / 15) * 15
+const floorMinutesToHour = (minutes) => Math.floor(Math.max(0, minutes) / 60) * 60
 
 const startOfWeek = (date) => {
   const value = clampToMidnight(date)
@@ -512,14 +521,205 @@ const goToday = () => {
   viewAnchor.value = new Date()
 }
 
-const openCreateModal = () => {
+const focusQuickCreateTitle = async () => {
+  await nextTick()
+  quickCreateTitleInput.value?.focus?.()
+}
+
+const resolveQuickCreatePosition = (triggerEvent) => {
+  const popoverWidth = 320
+  const popoverHeight = 220
+  const margin = 16
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
+  const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
+  const baseLeft = triggerEvent?.clientX != null ? triggerEvent.clientX - (popoverWidth / 2) : (viewportWidth - popoverWidth) / 2
+  const baseTop = triggerEvent?.clientY != null ? triggerEvent.clientY - (popoverHeight / 2) : 120
+
+  return {
+    left: Math.min(Math.max(margin, baseLeft), Math.max(margin, viewportWidth - popoverWidth - margin)),
+    top: Math.min(Math.max(margin, baseTop), Math.max(margin, viewportHeight - popoverHeight - margin))
+  }
+}
+
+const openCreateModal = (defaults = {}, triggerEvent = null) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
   createModalOpen.value = true
+  editingEventId.value = ''
+  newMemberOpen.value = false
+  newMemberQuery.value = ''
+  quickCreatePosition.value = resolveQuickCreatePosition(triggerEvent)
+  newEvent.value = createEventTemplate(defaults.date || '', defaults.time || '', Boolean(defaults.allDay))
+  void focusQuickCreateTitle()
+}
+
+const setSelectedCell = (dayKey) => {
+  selectedSlot.value = { kind: 'cell', dayKey, startMinute: 0 }
+}
+
+const setSelectedTimedSlot = (dayKey, startMinute) => {
+  selectedSlot.value = { kind: 'timed', dayKey, startMinute }
 }
 
 const closeCreateModal = () => {
   createModalOpen.value = false
   newMemberOpen.value = false
   newMemberQuery.value = ''
+  newEvent.value = createEventTemplate()
+  hoveredDayMinute.value = null
+  hoveredWeekCell.value = { dayKey: '', hour: null }
+  selectedSlot.value = { kind: '', dayKey: '', startMinute: 0 }
+}
+
+const openCreateModalForDate = (dateKey, time = '', triggerEvent = null, allDay = false) => {
+  setSelectedCell(dateKey)
+  openCreateModal({ date: dateKey, time, allDay }, triggerEvent)
+}
+
+const openTimedCreateModal = (dateKey, event) => {
+  if (store.settings.parentalLock) {
+    return
+  }
+
+  const target = event?.currentTarget
+  if (!target || typeof target.getBoundingClientRect !== 'function') {
+    openCreateModalForDate(dateKey, '', event)
+    return
+  }
+
+  const rect = target.getBoundingClientRect()
+  const offsetY = Math.min(Math.max(event.clientY - rect.top, 0), rect.height || 0)
+  const isWeekTrack = rect.height > 0 && Math.abs(rect.height - weekTimelineTotalHeight.value) < 2
+
+  if (isWeekTrack) {
+    let hour = 0
+    for (let candidate = 0; candidate < weekHourHeights.value.length; candidate += 1) {
+      const nextOffset = weekHourOffsets.value[candidate + 1]
+      if (nextOffset == null || offsetY < nextOffset) {
+        hour = candidate
+        break
+      }
+    }
+
+    const hourTop = weekHourOffsetForHour(hour)
+    const hourHeight = weekHourHeight(hour) || weekEmptyHourHeight
+    const minuteWithinHour = hourHeight > 0 ? ((offsetY - hourTop) / hourHeight) * 60 : 0
+    const minuteValue = clampMinutes(floorMinutesToHour(hour * 60 + minuteWithinHour))
+    setSelectedTimedSlot(dateKey, minuteValue)
+    openCreateModalForDate(dateKey, minutesToTimeValue(minuteValue), event)
+    return
+  }
+
+  const dayTrackHeight = rect.height || timelineHourHeight * 24
+  const minuteValue = clampMinutes(floorMinutesToHour((offsetY / dayTrackHeight) * (24 * 60)))
+  setSelectedTimedSlot(dateKey, minuteValue)
+  openCreateModalForDate(dateKey, minutesToTimeValue(minuteValue), event)
+}
+
+const updateDayHover = (event) => {
+  const target = event?.currentTarget
+  if (!target || typeof target.getBoundingClientRect !== 'function') {
+    return
+  }
+
+  const rect = target.getBoundingClientRect()
+  const offsetY = Math.min(Math.max(event.clientY - rect.top, 0), rect.height || 0)
+  const minuteValue = (offsetY / (rect.height || timelineHourHeight * 24)) * (24 * 60)
+  hoveredDayMinute.value = clampMinutes(floorMinutesToHour(minuteValue))
+}
+
+const clearDayHover = () => {
+  hoveredDayMinute.value = null
+}
+
+const isDayHoverHour = (hour) => {
+  if (hoveredDayMinute.value == null) {
+    return false
+  }
+
+  return Math.floor(hoveredDayMinute.value / 60) === hour
+}
+
+const updateWeekHover = (dayKey, event) => {
+  const target = event?.currentTarget
+  if (!target || typeof target.getBoundingClientRect !== 'function') {
+    return
+  }
+
+  const rect = target.getBoundingClientRect()
+  const offsetY = Math.min(Math.max(event.clientY - rect.top, 0), rect.height || 0)
+
+  let hour = 0
+  for (let candidate = 0; candidate < weekHourHeights.value.length; candidate += 1) {
+    const nextOffset = weekHourOffsets.value[candidate + 1]
+    if (nextOffset == null || offsetY < nextOffset) {
+      hour = candidate
+      break
+    }
+  }
+
+  hoveredWeekCell.value = { dayKey, hour }
+}
+
+const clearWeekHover = () => {
+  hoveredWeekCell.value = { dayKey: '', hour: null }
+}
+
+const isSelectedCell = (dayKey) => selectedSlot.value.kind === 'cell' && selectedSlot.value.dayKey === dayKey
+
+const activeSelectedTimedSlot = computed(() => {
+  if (!createModalOpen.value || isEditingEvent.value || selectedSlot.value.kind !== 'timed' || newEvent.value.allDay) {
+    return null
+  }
+
+  const formStartMinute = timeValueToMinutes(newEvent.value.time)
+  return {
+    dayKey: selectedSlot.value.dayKey,
+    startMinute: formStartMinute == null ? selectedSlot.value.startMinute : formStartMinute,
+    durationMinutes: newEventDurationMinutes.value
+  }
+})
+
+const isSelectedTimedSlot = (dayKey) => Boolean(activeSelectedTimedSlot.value && activeSelectedTimedSlot.value.dayKey === dayKey)
+
+const hoveredDaySlotStyle = computed(() => {
+  if (hoveredDayMinute.value == null) {
+    return {}
+  }
+
+  return {
+    top: `${(hoveredDayMinute.value / 60) * timelineHourHeight + 2}px`,
+    height: `${Math.max(timelineHourHeight - 4, 24)}px`
+  }
+})
+
+const hoveredWeekSlotStyle = (hour) => ({
+  top: `${weekHourOffsetForHour(hour) + 2}px`,
+  height: `${Math.max(weekHourHeight(hour) - 4, 16)}px`
+})
+
+const selectedTimedSlotStyle = (mode) => {
+  const selection = activeSelectedTimedSlot.value
+
+  if (!selection) {
+    return {}
+  }
+
+  if (mode === 'day') {
+    return {
+      top: `${(selection.startMinute / 60) * timelineHourHeight + 2}px`,
+      height: `${Math.max((selection.durationMinutes / 60) * timelineHourHeight - 4, 24)}px`
+    }
+  }
+
+  const start = selection.startMinute
+  const end = clampMinutes(start + selection.durationMinutes)
+  return {
+    top: `${weekTopForMinute(start) + 2}px`,
+    height: `${Math.max(weekTopForMinute(end) - weekTopForMinute(start) - 4, 24)}px`
+  }
 }
 
 const closeEventModal = () => {
@@ -590,7 +790,7 @@ const removeEditEventMember = (memberId) => {
 }
 
 const allDayEventsForDay = (key) =>
-  eventsForDate(key).filter((event) => !eventMoment(event).hasTime)
+  eventsForDate(key).filter((event) => Boolean(event?.allDay) || !eventMoment(event).hasTime)
 
 const timedEventsForDay = (key) =>
   eventsForDate(key).filter((event) => {
@@ -793,9 +993,9 @@ const weatherForEvent = (eventDate) => {
   return `${emojiMap[condition]} ${condition}`
 }
 
-const formatEventTime = (eventDate, durationMinutes = 0) => {
+const formatEventTime = (eventDate, durationMinutes = 0, allDay = false) => {
   const parsed = parseEventDate(eventDate)
-  if (!parsed.date || !parsed.hasTime) {
+  if (allDay || !parsed.date || !parsed.hasTime) {
     return 'All day'
   }
 
@@ -837,8 +1037,12 @@ const durationToMinutes = (value, unit) => {
   return Math.max(0, Math.round(minutes))
 }
 
-const durationToForm = (durationMinutes, hasTime) => {
+const durationToForm = (durationMinutes, hasTime, allDay = false) => {
   const minutes = Number(durationMinutes) || (hasTime ? 60 : 0)
+  if (allDay || !hasTime) {
+    return { durationValue: 1, durationUnit: 'hours' }
+  }
+
   if (minutes > 0 && minutes % 60 === 0) {
     return { durationValue: minutes / 60, durationUnit: 'hours' }
   }
@@ -880,12 +1084,14 @@ const useCustomColorForEvent = (event) => {
 
 const applyEditEventFromStoreEvent = (event) => {
   const hasTime = Boolean(event?.date && /T\d{2}:\d{2}/.test(event.date))
-  const duration = durationToForm(event?.durationMinutes, hasTime)
+  const allDay = Boolean(event?.allDay) || !hasTime
+  const duration = durationToForm(event?.durationMinutes, hasTime, allDay)
 
   editEvent.value = {
     title: event?.title || '',
     date: event?.date ? event.date.slice(0, 10) : '',
     time: hasTime ? event.date.slice(11, 16) : '',
+    allDay,
     durationValue: duration.durationValue,
     durationUnit: duration.durationUnit,
     useCustomColor: useCustomColorForEvent(event),
@@ -911,11 +1117,12 @@ const isEditingEvent = computed(() => Boolean(editingEventId.value))
 
 const buildCreatePayload = () => ({
   title: newEvent.value.title,
-  date: composeDateTime(newEvent.value.date, newEvent.value.time),
-  durationMinutes: durationToMinutes(newEvent.value.durationValue, newEvent.value.durationUnit),
+  date: newEvent.value.allDay ? newEvent.value.date : composeDateTime(newEvent.value.date, newEvent.value.time),
+  durationMinutes: newEvent.value.allDay ? 0 : durationToMinutes(newEvent.value.durationValue, newEvent.value.durationUnit),
   assignedMembers: [...newEvent.value.assignedMembers],
   colors: resolveEventColors(newEvent.value.assignedMembers, newEvent.value.useCustomColor, newEvent.value.color),
   useCustomColor: Boolean(newEvent.value.useCustomColor),
+  allDay: Boolean(newEvent.value.allDay),
   type: newEvent.value.type,
   autoGenerated: false
 })
@@ -923,11 +1130,12 @@ const buildCreatePayload = () => ({
 const buildEditPayload = (baseEvent) => ({
   ...baseEvent,
   title: editEvent.value.title,
-  date: composeDateTime(editEvent.value.date, editEvent.value.time),
-  durationMinutes: durationToMinutes(editEvent.value.durationValue, editEvent.value.durationUnit),
+  date: editEvent.value.allDay ? editEvent.value.date : composeDateTime(editEvent.value.date, editEvent.value.time),
+  durationMinutes: editEvent.value.allDay ? 0 : durationToMinutes(editEvent.value.durationValue, editEvent.value.durationUnit),
   assignedMembers: [...editEvent.value.assignedMembers],
   colors: resolveEventColors(editEvent.value.assignedMembers, editEvent.value.useCustomColor, editEvent.value.color),
   useCustomColor: Boolean(editEvent.value.useCustomColor),
+  allDay: Boolean(editEvent.value.allDay),
   type: editEvent.value.type
 })
 
@@ -936,12 +1144,13 @@ const createEvent = async () => {
     return
   }
 
+  if (!newEvent.value.allDay && !newEvent.value.time) {
+    return
+  }
+
   await api.post('/events', buildCreatePayload())
 
-  newEvent.value = { title: '', date: '', time: '', durationValue: 60, durationUnit: 'minutes', useCustomColor: false, color: '#2C3E50', type: 'custom', assignedMembers: [] }
-  newMemberQuery.value = ''
-  newMemberOpen.value = false
-  createModalOpen.value = false
+  closeCreateModal()
   await store.refreshAll()
 }
 
@@ -986,6 +1195,10 @@ const saveEvent = async () => {
   }
 
   if (!editEvent.value.title || !editEvent.value.date) {
+    return
+  }
+
+  if (!editEvent.value.allDay && !editEvent.value.time) {
     return
   }
 

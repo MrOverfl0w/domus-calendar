@@ -4,8 +4,8 @@
     :style="eventCardStyle"
   >
     <h4>{{ event.title }}</h4>
-    <p>{{ formatEventRange(event.date, event.durationMinutes) }}</p>
-    <p class="muted" v-if="formatDurationLabel(event.durationMinutes)">{{ formatDurationLabel(event.durationMinutes) }}</p>
+    <p>{{ formatEventRange(event.date, event.durationMinutes, event.allDay) }}</p>
+    <p class="muted" v-if="formatDurationLabel(event.durationMinutes, event.allDay)">{{ formatDurationLabel(event.durationMinutes, event.allDay) }}</p>
     <p class="muted" v-if="weather">{{ weather }}</p>
     <div class="chips" v-if="event.colors?.length">
       <span
@@ -76,8 +76,8 @@ const gradientForPalette = (palette) => {
   return `linear-gradient(135deg, ${stops.join(', ')})`
 }
 
-const formatEventRange = (eventDate, durationMinutes = 0) => {
-  if (!eventDate) {
+const formatEventRange = (eventDate, durationMinutes = 0, allDay = false) => {
+  if (!eventDate || allDay) {
     return 'All day'
   }
 
@@ -102,7 +102,11 @@ const formatEventRange = (eventDate, durationMinutes = 0) => {
   return `${start} - ${end}`
 }
 
-const formatDurationLabel = (durationMinutes) => {
+const formatDurationLabel = (durationMinutes, allDay = false) => {
+  if (allDay) {
+    return ''
+  }
+
   const minutes = Math.max(Number(durationMinutes) || 0, 0)
   if (!minutes) {
     return ''

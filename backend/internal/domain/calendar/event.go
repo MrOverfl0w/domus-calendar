@@ -5,6 +5,7 @@ type Event struct {
 	Title           string   `bson:"title" json:"title"`
 	Date            string   `bson:"date" json:"date"`
 	DurationMinutes int      `bson:"durationMinutes" json:"durationMinutes"`
+	AllDay          bool     `bson:"allDay" json:"allDay"`
 	AssignedMembers []string `bson:"assignedMembers" json:"assignedMembers"`
 	Colors          []string `bson:"colors" json:"colors"`
 	UseCustomColor  bool     `bson:"useCustomColor" json:"useCustomColor"`
